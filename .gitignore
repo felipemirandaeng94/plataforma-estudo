@@ -1,0 +1,10 @@
+node_modules/
+dist/
+preview/
+private.json
+.env*
+*.pdf
+*.xlsx
+*.zip
+*.html
+*backup*
