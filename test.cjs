@@ -41,10 +41,7 @@ const server = require("node:http")
     await shot("Celular");
     assert(await p.evaluate(() => document.documentElement.scrollWidth <= 390));
     await p.setViewportSize({ width: 1440, height: 990 });
-    await click("Ver demonstração");
-    await p.waitForTimeout(400);
-    await shot("Desempenho");
-    await p.click(".notice button");
+    assert.equal(await p.locator('aside .bottom').count(),0);
     await p.locator("button.row").first().click();
     await shot("Atividade");
     await click("Iniciar cronômetro");
@@ -113,8 +110,7 @@ const server = require("node:http")
     await click('Validar e revisar')
     await click('Aprovar e liberar')
     assert.equal(await p.innerText('h1'),'Meta 03')
-    await p.goto("http://127.0.0.1:8291/dist/");
-    await p.waitForSelector(".row");
+    await p.goto("http://127.0.0.1:8291/dist/#"+"a".repeat(43)+"~"+btoa("test@example.invalid"));
     await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
     const user={id:'11111111-1111-1111-1111-111111111111',aud:'authenticated',email:'test@example.invalid'}
     let remote=null
@@ -127,11 +123,8 @@ const server = require("node:http")
       if(url.includes('plan_inbox'))json=[{id:'draft1',plan:{start:'2026-12-21',minutes:45,activities:[{subject:'Inglês',type:'Prática',title:'Speaking',guide:'Teste',minutes:45}]}}]
       await route.fulfill({json:json||{},headers:{'Access-Control-Allow-Origin':'*'}})
     })
-    await click('Configurações')
-    await p.fill('[name=email]',user.email)
-    await p.fill('[name=password]','only-mock-pass')
+    await p.fill('[name=pin]','1234')
     await click('Entrar')
-    await click('Ativar sincronização')
     await p.waitForSelector('text=Sincronizado')
     assert.equal(remote.payload.tasks.length,15)
     await p.locator('aside button').filter({hasText:'Orientador'}).click()

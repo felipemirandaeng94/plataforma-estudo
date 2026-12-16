@@ -280,10 +280,6 @@ function App() {
       (!kind || tasks[i].type === kind) &&
       (tab !== 2 || last(i)?.done),
   );
-  const exitDemo = () => {
-    D(!demo);
-    nav(demo ? 0 : 4, demo ? 0 : 3);
-  };
   const switcher = (
     <div className="switch">
       <button
@@ -588,16 +584,6 @@ function App() {
             </div>
           );
         })}
-        <div className="bottom">
-          <button onClick={exitDemo}>
-            <ChartPie />
-            {demo ? "Sair da demonstração" : "Ver demonstração"}
-          </button>
-          <small>
-            <Monitor />
-            Prumo • v0.4
-          </small>
-        </div>
       </aside>
       <main>
         <nav>
@@ -632,14 +618,6 @@ function App() {
           </button>
         </nav>
         <article>
-          {demo && (
-            <header className="notice">
-              Dados fictícios · somente leitura
-              <button onClick={exitDemo}>
-                Sair <X />
-              </button>
-            </header>
-          )}
           {task ? (
             entry
           ) : (
@@ -1281,11 +1259,6 @@ function App() {
                           />
                         </BarChart>
                       </ResponsiveContainer>
-                      {!demo && (
-                        <button className="link" onClick={exitDemo}>
-                          Explorar quatro metas fictícias <ArrowRight />
-                        </button>
-                      )}
                     </section>
                     <section>
                       <h2>Planejado × realizado</h2>
