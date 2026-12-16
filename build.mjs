@@ -15,10 +15,7 @@ const js = (
       CONFIG: JSON.stringify(
         local
           ? {}
-          : {
-              url: process.env.SUPABASE_URL,
-              key: process.env.SUPABASE_PUBLISHABLE_KEY,
-            },
+          : JSON.parse(fs.readFileSync("public-config.json","utf8")),
       ),
       RESOURCES:
         local && fs.existsSync("private.json")
@@ -53,6 +50,6 @@ if (!local) {
   );
   write(
     "sw.js",
-    `const key='prumo-'+self.registration.scope+'-${Date.now()}';self.oninstall=e=>e.waitUntil(caches.open(key).then(c=>c.addAll(['./','./index.html','./manifest.webmanifest','./icon.svg'])));self.onactivate=e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('prumo-'+self.registration.scope+'-')&&k!==key).map(k=>caches.delete(k)))));self.onfetch=e=>{if(e.request.url.startsWith(self.registration.scope)&&e.request.method==='GET')e.respondWith(caches.open(key).then(async c=>await c.match(e.request)||fetch(e.request)))}`,
+    `const key='prumo-'+self.registration.scope+'-${Date.now()}';self.skipWaiting();self.oninstall=e=>e.waitUntil(caches.open(key).then(c=>c.addAll(['./','./index.html','./manifest.webmanifest','./icon.svg'])));self.onactivate=e=>e.waitUntil(self.clients.claim().then(()=>caches.keys()).then(keys=>Promise.all(keys.filter(k=>k.startsWith('prumo-'+self.registration.scope+'-')&&k!==key).map(k=>caches.delete(k)))));self.onfetch=e=>{if(e.request.url.startsWith(self.registration.scope)&&e.request.method==='GET')e.respondWith(caches.open(key).then(async c=>await c.match(e.request)||fetch(e.request)))}`,
   );
 }

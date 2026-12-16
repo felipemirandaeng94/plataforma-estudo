@@ -1,3 +1,7 @@
+import { Planner } from "./Planner";
+import { Account, useAccount, Login } from "./Account";
+import { Sparkles } from "lucide-react";
+import { parsePlan } from "./strategy";
 import { useState as use, useEffect, FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -80,6 +84,7 @@ const labels = [
   "Histórico",
   "Perfil estratégico",
   "Configurações",
+  "Orientador",
 ];
 const icons = [
   LayoutDashboard,
@@ -90,6 +95,7 @@ const icons = [
   History,
   Compass,
   Settings,
+  Sparkles,
 ];
 const colors = ["#839fff", "#bf99ff", "#44d7bd", "#ffad68"];
 const today = () => new Date().toLocaleDateString("sv-SE");
@@ -121,16 +127,34 @@ function App() {
     [query, Q] = use(""),
     [create, C] = use(""),
     [example] = use(sample);
+  const account = useAccount(
+    real,
+    (x) => {
+      S(x);
+      if (!demo) {
+        W(0);
+        I(-1);
+        C("");
+      }
+    },
+    ready && !demo,
+  );
   const v = demo ? example : real,
     tasks = v.tasks || initial,
     dates = v.dates || [first],
     t = v.timer,
     task = tasks[idx],
     light = real.light;
+  const current = (ds: string[]) =>
+    Math.max(
+      0,
+      ds.reduce((a, d, i) => (d <= today() ? i : a), 0),
+    );
   useEffect(() => {
     read()
       .then((x) => {
         S(x);
+        W(current(x.dates || [first]));
         R(true);
       })
       .catch(() =>
@@ -249,6 +273,7 @@ function App() {
     setTimeout(() => URL.revokeObjectURL(el.href), 5000);
   }
   if (!ready) return <p>{msg || "Abrindo o Prumo…"}</p>;
+  if (cloud && !account.user) return <Login />;
   const visible = all.filter(
     (i) =>
       (subject < 0 || tasks[i].s === subject) &&
@@ -534,7 +559,9 @@ function App() {
           </svg>
           Prumo
         </div>
-        {labels.map((name, i) => {
+        {[0, 1, 8, 2, 3, 4, 5, 6, 7].map((i) => {
+          const name = labels[i];
+          if (demo && i === 8) return null;
           const Icon = icons[i];
           return (
             <div key={i}>
@@ -549,10 +576,13 @@ function App() {
               )}
               <button
                 className={page === i ? "active" : ""}
-                onClick={() => nav(i, i === 0 ? 0 : w)}
+                onClick={() => nav(i, i === 0 ? current(dates) : w)}
               >
                 <Icon />
                 {name}
+                {i === 8 && (v.draft || account.received.length > 0) && (
+                  <em>1</em>
+                )}
                 {i === 3 && pending > 0 && <em>{pending}</em>}
               </button>
             </div>
@@ -565,7 +595,7 @@ function App() {
           </button>
           <small>
             <Monitor />
-            Prumo • v0.2
+            Prumo • v0.4
           </small>
         </div>
       </aside>
@@ -586,7 +616,9 @@ function App() {
           )}
           <small>
             <i />
-            {demo ? "Simulação" : "Modo local"}
+            <button className="cloudStatus" onClick={() => nav(7)}>
+              {demo ? "Simulação" : account.status}
+            </button>
           </small>
           <button
             aria-label="Alternar tema"
@@ -664,6 +696,10 @@ function App() {
                     onSubmit={(e) => {
                       const d = form(e);
                       if (create === "week") {
+                        if (v.draft)
+                          return B(
+                            "Aprove ou descarte a proposta no Orientador primeiro.",
+                          );
                         const i = dates.length;
                         put({
                           ...v,
@@ -760,6 +796,15 @@ function App() {
               )}
               {page === 0 && (
                 <>
+                  {!demo && (v.draft || account.received.length > 0) && (
+                    <header className="notice">
+                      <Sparkles />
+                      Nova proposta para revisar
+                      <button onClick={() => nav(8)}>
+                        Abrir <ArrowRight />
+                      </button>
+                    </header>
+                  )}
                   <section className="hero">
                     <svg
                       className="terrain"
@@ -1017,11 +1062,43 @@ function App() {
                   </div>
                 </>
               )}
+              {page === 8 && !demo && (
+                <Planner
+                  v={v}
+                  put={put}
+                  go={(week) => nav(0, week)}
+                  notify={B}
+                  received={account.received}
+                />
+              )}
+              {page === 1 && !demo && (
+                <section>
+                  <header>
+                    <h2>
+                      <Sparkles />
+                      Orientador
+                    </h2>
+                    <button className="link" onClick={() => nav(8)}>
+                      {v.draft ? "Revisar proposta" : "Planejar próxima meta"}
+                      <ArrowRight />
+                    </button>
+                  </header>
+                </section>
+              )}
               {page === 1 &&
                 weeks.map((x, i) => (
                   <section key={i}>
                     <header>
-                      <h2>{x.name}</h2>
+                      <h2>
+                        {x.name}
+                        <em>
+                          {x.progress === "100%"
+                            ? "Finalizada"
+                            : ids(i).length
+                              ? "Liberada"
+                              : "Rascunho"}
+                        </em>
+                      </h2>
                       <button className="link" onClick={() => nav(0, i)}>
                         Abrir meta <ArrowRight />
                       </button>
@@ -1356,6 +1433,7 @@ function App() {
               )}
               {page === 7 && (
                 <section>
+                  {!demo && <Account account={account} />}
                   <h2>Dados no dispositivo</h2>
                   <p>
                     Os registros ficam neste navegador. Guarde um backup antes
@@ -1368,7 +1446,7 @@ function App() {
                       </button>
                       <br />
                       <label>
-                        Restaurar backup da versão 0.2
+                        Restaurar backup das versões 0.2 e 0.3
                         <input
                           type="file"
                           accept=".json"
@@ -1392,52 +1470,6 @@ function App() {
                           }}
                         />
                       </label>
-                      <hr />
-                      <h2>Supabase</h2>
-                      {!cloud ? (
-                        <p>Conexão desativada nesta prévia.</p>
-                      ) : (
-                        <>
-                          <form
-                            onSubmit={async (e) => {
-                              const f = form(e);
-                              const r = await cloud!.auth.signInWithPassword({
-                                email: f.email,
-                                password: f.password,
-                              });
-                              B(
-                                r.error ? "Falha ao entrar" : "Conta conectada",
-                              );
-                            }}
-                          >
-                            <input name="email" type="email" required />
-                            <input name="password" type="password" required />
-                            <button>Entrar</button>
-                          </form>
-                          <button
-                            onClick={() =>
-                              sync()
-                                .then((x) => {
-                                  S(x);
-                                  nav(0, 0);
-                                  B("Dados sincronizados");
-                                })
-                                .catch((e) => B(e.message))
-                            }
-                          >
-                            Sincronizar agora
-                          </button>
-                          <button
-                            onClick={() =>
-                              cloud!.auth
-                                .signOut()
-                                .then(() => B("Conta desconectada"))
-                            }
-                          >
-                            Sair
-                          </button>
-                        </>
-                      )}
                     </>
                   )}
                 </section>

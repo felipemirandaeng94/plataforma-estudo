@@ -99,9 +99,47 @@ const server = require("node:http")
     await click("Marcar como revisada");
     await p.click('[aria-label="Alternar tema"]');
     await p.waitForSelector(".light");
+    await click('Orientador')
+    await click('Gerar proposta local')
+    await p.waitForSelector('text=Aguardando aprovação')
+    await click('Aprovar e liberar')
+    assert.equal(await p.innerText('h1'),'Meta 02')
+    assert.equal(await p.locator('button.row').count(),11)
+    await click('Orientador')
+    await p.fill('[aria-label="Proposta JSON"]',JSON.stringify({start:'2026-12-21',minutes:45,activities:[{subject:'Inglês',type:'Prática',title:'Duplicada',guide:'Teste',minutes:45}]}))
+    await click('Validar e revisar')
+    await p.waitForSelector('text=semana já cadastrada')
+    await p.fill('[aria-label="Proposta JSON"]',JSON.stringify({start:'2026-12-28',minutes:45,activities:[{subject:'Inglês',type:'Prática',title:'Speaking',guide:'Teste',minutes:45}]}))
+    await click('Validar e revisar')
+    await click('Aprovar e liberar')
+    assert.equal(await p.innerText('h1'),'Meta 03')
     await p.goto("http://127.0.0.1:8291/dist/");
     await p.waitForSelector(".row");
     await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    const user={id:'11111111-1111-1111-1111-111111111111',aud:'authenticated',email:'test@example.invalid'}
+    let remote=null
+    await p.route('https://*.supabase.co/**',async route=>{
+      const req=route.request(),url=req.url()
+      let json=null
+      if(url.includes('/token'))json={access_token:'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ0ZXN0In0.test',refresh_token:'mock',expires_in:3600,user,token_type:'bearer'}
+      if(url.includes('/user'))json=user
+      if(url.includes('study_portfolio')){if(req.method()==='GET')json=remote?[remote]:[];else {remote=req.postDataJSON();json=remote}}
+      if(url.includes('plan_inbox'))json=[{id:'draft1',plan:{start:'2026-12-21',minutes:45,activities:[{subject:'Inglês',type:'Prática',title:'Speaking',guide:'Teste',minutes:45}]}}]
+      await route.fulfill({json:json||{},headers:{'Access-Control-Allow-Origin':'*'}})
+    })
+    await click('Configurações')
+    await p.fill('[name=email]',user.email)
+    await p.fill('[name=password]','only-mock-pass')
+    await click('Entrar')
+    await click('Ativar sincronização')
+    await p.waitForSelector('text=Sincronizado')
+    assert.equal(remote.payload.tasks.length,15)
+    await p.locator('aside button').filter({hasText:'Orientador'}).click()
+    await click('Abrir para aprovação')
+    await click('Aprovar e liberar')
+    assert.equal(await p.innerText('h1'),'Meta 02')
+    await p.waitForTimeout(2200)
+    assert.equal(remote.payload.dates.length,2)
     await p.context().setOffline(true);
     await p.reload();
     await p.waitForSelector(".row");
