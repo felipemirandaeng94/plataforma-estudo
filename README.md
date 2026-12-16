@@ -1,15 +1,21 @@
-# Prumo • Plataforma de estudos
+# Prumo
 
-Versão 0.2 com React, TypeScript e IndexedDB. A demonstração usa dados fictícios. O modo local armazena o progresso no navegador. Use o backup antes de mudar de dispositivo.
+Aplicação pessoal de planejamento de estudos com armazenamento local, sincronização pelo Supabase e publicação pelo GitHub Pages.
+
+## Estrutura
+
+- `src/` reúne as telas, o plano inicial, as regras de estudo, o armazenamento e a configuração pública do Supabase.
+- `scripts/build.mjs` compila a aplicação e gera os arquivos do site.
+- `docs/` contém a publicação gerada para o GitHub Pages. Edite as fontes em `src/` e gere novamente.
+- `supabase/` documenta a estrutura do banco. Em uma instalação nova, a ordem é `schema.sql` e `inbox.sql`. A conta e o bloqueio de cadastros são administrados separadamente no projeto existente.
+- `tests/prumo.cjs` verifica o fluxo de estudos e simula as respostas do Supabase.
 
 ## Desenvolvimento
 
-Use Node 22, `npm ci` e `npm run build`. Para a prévia local use `npm run preview`. Rode `npx playwright install chromium` e `npm test` após as duas compilações.
+Use Node.js 22 ou superior. Na raiz, execute `npm ci`, depois `npm run build`. Para testar, execute também `npm run preview`, `npx playwright install chromium` e `npm test`. A variável CHROME aceita o caminho de um Chromium instalado.
+
+A prévia local em `preview/` usa armazenamento separado e pode incluir materiais privados. Não publique essa pasta, credenciais, links de ativação nem backups. A configuração em `src/public-config.json` contém somente a URL do projeto e a chave publicável.
 
 ## Publicação
 
-O site estático fica em docs, na branch main. Para atualizar, copie os arquivos gerados em dist para docs após validar o conteúdo público. Não publique o HTML privado, documentos de estudo, backups ou senhas.
-
-## Supabase opcional
-
-O arquivo schema.sql cria a tabela com isolamento por usuário em um projeto novo. Somente após validar as políticas de acesso em ambiente de teste, configure SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY no processo de build. Nunca use chaves secretas no cliente. A sincronização é manual.
+O GitHub Pages serve `main/docs`. Inclua a saída de `npm run build` no mesmo commit das alterações. O navegador busca o HTML atualizado ao abrir o site e recorre à cópia local quando estiver offline.

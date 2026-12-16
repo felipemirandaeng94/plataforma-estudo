@@ -1,7 +1,6 @@
 import { Planner } from "./Planner";
 import { Account, useAccount, Login } from "./Account";
 import { Sparkles } from "lucide-react";
-import { parsePlan } from "./strategy";
 import { useState as use, useEffect, FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -13,7 +12,6 @@ import {
   NotebookPen,
   Settings,
   Clock3,
-  CheckCheck,
   Target,
   ChevronRight,
   Play,
@@ -27,7 +25,6 @@ import {
   ArrowUpRight,
   Menu,
   Check,
-  Monitor,
   Timer,
   Plus,
   ArrowRight,
@@ -37,12 +34,8 @@ import {
   SlidersHorizontal,
   Compass,
   ArrowLeft,
-  GraduationCap,
   ListChecks,
-  ChartPie,
-  ChevronDown,
   Download,
-  Flag,
   RotateCcw,
 } from "lucide-react";
 import {
@@ -64,15 +57,13 @@ import {
   add,
   range,
   stats,
-  percent,
   time,
   clock,
   pad,
-  sample,
   kinds,
   valid,
 } from "./model";
-import { read, save, State, empty, cloud, sync } from "./store";
+import { read, save, State, empty, cloud } from "./store";
 declare const LOCAL: boolean,
   RESOURCES: { links: string[]; catalog: string[][] };
 const labels = [
@@ -114,7 +105,6 @@ function Subject({ s }: { s: number }) {
 function App() {
   const [real, S] = use<State>(empty),
     [ready, R] = use(false),
-    [demo, D] = use(false),
     [page, P] = use(0),
     [w, W] = use(0),
     [idx, I] = use(-1),
@@ -125,21 +115,20 @@ function App() {
     [now, N] = use(Date.now()),
     [msg, B] = use(""),
     [query, Q] = use(""),
-    [create, C] = use(""),
-    [example] = use(sample);
+    [create, C] = use("");
   const account = useAccount(
     real,
     (x) => {
       S(x);
-      if (!demo) {
+      {
         W(0);
         I(-1);
         C("");
       }
     },
-    ready && !demo,
+    ready,
   );
-  const v = demo ? example : real,
+  const v = real,
     tasks = v.tasks || initial,
     dates = v.dates || [first],
     t = v.timer,
@@ -179,10 +168,6 @@ function App() {
       )
     : 0;
   function put(x: State) {
-    if (demo) {
-      B("Demonstração somente para leitura.");
-      return;
-    }
     S(x);
     save(x).catch(() => B("Erro ao salvar. Exporte um backup."));
   }
@@ -367,7 +352,7 @@ function App() {
               </p>
             </>
           )}
-          {!demo && (
+          {
             <details>
               <summary>Registrar erro ou agendar revisão</summary>
               <form
@@ -404,14 +389,10 @@ function App() {
                 <button className="outline">Agendar revisão</button>
               </form>
             </details>
-          )}
+          }
         </section>
         <section>
-          {demo ? (
-            <p>
-              Exemplo de atividade. Saia da demonstração para registrar estudos.
-            </p>
-          ) : t && t.i !== idx ? (
+          {t && t.i !== idx ? (
             <button className="primary" onClick={() => open(t.i)}>
               Retomar sessão aberta
             </button>
@@ -557,7 +538,7 @@ function App() {
         </div>
         {[0, 1, 8, 2, 3, 4, 5, 6, 7].map((i) => {
           const name = labels[i];
-          if (demo && i === 8) return null;
+
           const Icon = icons[i];
           return (
             <div key={i}>
@@ -603,7 +584,7 @@ function App() {
           <small>
             <i />
             <button className="cloudStatus" onClick={() => nav(7)}>
-              {demo ? "Simulação" : account.status}
+              {account.status}
             </button>
           </small>
           <button
@@ -632,7 +613,7 @@ function App() {
                     </small>
                   )}
                 </div>
-                {page === 0 && !demo ? (
+                {page === 0 ? (
                   next !== undefined ? (
                     <button
                       className="primary"
@@ -649,7 +630,7 @@ function App() {
                       {core.length ? "Ver resultado" : "Criar atividade"}
                     </button>
                   )
-                ) : page === 1 && !demo ? (
+                ) : page === 1 ? (
                   <button className="primary" onClick={() => C("week")}>
                     <Plus />
                     Nova meta
@@ -774,7 +755,7 @@ function App() {
               )}
               {page === 0 && (
                 <>
-                  {!demo && (v.draft || account.received.length > 0) && (
+                  {(v.draft || account.received.length > 0) && (
                     <header className="notice">
                       <Sparkles />
                       Nova proposta para revisar
@@ -847,7 +828,7 @@ function App() {
                     <section className="table">
                       <header>
                         <h2>Atividades</h2>
-                        {!demo && (
+                        {
                           <button
                             className="outline"
                             onClick={() => {
@@ -858,7 +839,7 @@ function App() {
                             <Plus />
                             Adicionar
                           </button>
-                        )}
+                        }
                       </header>
                       <div className="tabs">
                         {["Principais", "Extras", "Concluídas"].map((n, j) => (
@@ -1040,7 +1021,7 @@ function App() {
                   </div>
                 </>
               )}
-              {page === 8 && !demo && (
+              {page === 8 && (
                 <Planner
                   v={v}
                   put={put}
@@ -1049,7 +1030,7 @@ function App() {
                   received={account.received}
                 />
               )}
-              {page === 1 && !demo && (
+              {page === 1 && (
                 <section>
                   <header>
                     <h2>
@@ -1133,7 +1114,7 @@ function App() {
               {page === 3 && (
                 <section>
                   <h2>Caderno de erros</h2>
-                  {!demo && (
+                  {
                     <form
                       onSubmit={(e) => {
                         const d = form(e);
@@ -1179,7 +1160,7 @@ function App() {
                         Agendar revisão
                       </button>
                     </form>
-                  )}
+                  }
                   {!v.reviews.length && <p>Nenhuma revisão agendada.</p>}
                   {[...v.reviews]
                     .sort((a, b) => a.date.localeCompare(b.date))
@@ -1282,12 +1263,12 @@ function App() {
                   <section>
                     <header>
                       <h2>Desempenho por assunto</h2>
-                      {!demo && (
+                      {
                         <button onClick={() => download(true)}>
                           <Download />
                           Relatório
                         </button>
-                      )}
+                      }
                     </header>
                     <p>
                       As atividades sem questões ficam sem percentual. Extras
@@ -1336,7 +1317,7 @@ function App() {
                       <h3>{tasks[r.i].title}</h3>
                       {clock(r.sec)} · {r.h}/{r.q} acertos · {r.ex} min de
                       exercícios<p>{r.note}</p>
-                      {!demo && (
+                      {
                         <button
                           className="outline"
                           onClick={() =>
@@ -1351,7 +1332,7 @@ function App() {
                         >
                           Excluir sessão
                         </button>
-                      )}
+                      }
                     </div>
                   ))}
                 </section>
@@ -1398,21 +1379,19 @@ function App() {
                         </select>
                       </label>
                     ))}
-                    <button disabled={demo} className="primary">
-                      Salvar perfil
-                    </button>
+                    <button className="primary">Salvar perfil</button>
                   </form>
                 </section>
               )}
               {page === 7 && (
                 <section>
-                  {!demo && <Account account={account} />}
+                  {<Account account={account} />}
                   <h2>Dados no dispositivo</h2>
                   <p>
                     Os registros ficam neste navegador. Guarde um backup antes
                     de mudar de dispositivo ou limpar os dados.
                   </p>
-                  {!demo && (
+                  {
                     <>
                       <button className="primary" onClick={() => download()}>
                         Exportar backup
@@ -1444,7 +1423,7 @@ function App() {
                         />
                       </label>
                     </>
-                  )}
+                  }
                 </section>
               )}
             </>
@@ -1462,4 +1441,4 @@ function App() {
 }
 createRoot(document.getElementById("root")!).render(<App />);
 if (!LOCAL && "serviceWorker" in navigator)
-  navigator.serviceWorker.register("./sw.js");
+  navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" });

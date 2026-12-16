@@ -31,14 +31,12 @@ export const initial: Activity[] = [
   split(2, "Princípios administrativos", 40, "Teoria", law[0] + "\n" + law[1]),
   split(2, "Princípios administrativos · FGV", 35, "Questões", law[2]),
   split(2, "Princípios expressos · LIMPE", 15, "Revisão", law[3]),
-  ...plan
-    .slice(3)
-    .map((p, i) => ({
-      ...p,
-      type:
-        ["Teoria", "Prática", "Prática", "Prática", "Videoaula"][i] || "Extra",
-      week: 0,
-    })),
+  ...plan.slice(3).map((p, i) => ({
+    ...p,
+    type:
+      ["Teoria", "Prática", "Prática", "Prática", "Videoaula"][i] || "Extra",
+    week: 0,
+  })),
 ];
 export const pad = (n: number) => String(n).padStart(2, "0");
 export const time = (m: number) =>
@@ -83,32 +81,6 @@ export function stats(data: State, ids: number[]) {
     progress: percent(minutes(done), minutes(ids)),
     score: percent(h, q),
   };
-}
-export function sample(): State {
-  const tasks: Activity[] = [],
-    sessions: Entry[] = [],
-    dates: string[] = [];
-  for (let week = 0; week < 4; week++) {
-    dates.push(add(first, week * 7));
-    initial.slice(0, 11).forEach((p, j) => {
-      const i = tasks.push({ ...p, week }) - 1;
-      if (week === 3 && j >= 5) return;
-      const q = j === 1 ? 20 : j === 4 ? 10 : 0,
-        h = j === 1 ? [12, 14, 16, 17][week] : j === 4 ? [5, 6, 8, 7][week] : 0;
-      sessions.unshift({
-        id: "ex" + i,
-        i,
-        when: add(dates[week], Math.floor(j / 2)),
-        sec: (p.min + 3 - week) * 60,
-        q,
-        h,
-        ex: q ? p.min - 5 : 0,
-        note: "Simulação",
-        done: true,
-      });
-    });
-  }
-  return { tasks, dates, sessions, reviews: [] };
 }
 export function valid(x: any) {
   const t = x.tasks || initial;

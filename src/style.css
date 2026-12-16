@@ -167,15 +167,6 @@ aside button svg {
   color: var(--accent);
   background: color-mix(in srgb, var(--lime) 10%, transparent);
 }
-.bottom {
-  margin-top: auto;
-  padding-top: 40px;
-}
-.bottom small {
-  margin: 12px 12px 0;
-  border-top: 1px solid var(--line);
-  padding-top: 20px;
-}
 main {
   margin-left: 230px;
 }
@@ -863,5 +854,40 @@ progress {
     padding-block: 9px;
   }
 }
-.actions{flex-wrap:wrap}.cloudStatus{padding:0;font-size:12px}.item header+small{margin-top:8px}summary{line-height:1.6}aside .cap{margin-top:21px}aside button{padding-block:10px}.bottom{padding-top:12px}
-@media(max-width:500px){nav .cloudStatus{font-size:10px;max-width:91px}nav small{padding-right:3px}.notice{flex-wrap:wrap}nav button{padding-inline:5px}.stats .fields{grid-template-columns:1fr}}
+.actions {
+  flex-wrap: wrap;
+}
+.cloudStatus {
+  padding: 0;
+  font-size: 12px;
+}
+.item header + small {
+  margin-top: 8px;
+}
+summary {
+  line-height: 1.6;
+}
+aside .cap {
+  margin-top: 21px;
+}
+aside button {
+  padding-block: 10px;
+}
+@media (max-width: 500px) {
+  nav .cloudStatus {
+    font-size: 10px;
+    max-width: 91px;
+  }
+  nav small {
+    padding-right: 3px;
+  }
+  .notice {
+    flex-wrap: wrap;
+  }
+  nav button {
+    padding-inline: 5px;
+  }
+  .stats .fields {
+    grid-template-columns: 1fr;
+  }
+}

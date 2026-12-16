@@ -7,4 +7,5 @@ private.json
 *.xlsx
 *.zip
 *.html
+!docs/index.html
 *backup*
