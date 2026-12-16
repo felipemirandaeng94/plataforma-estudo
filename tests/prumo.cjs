@@ -140,12 +140,18 @@ const server = require("node:http")
     await click("Validar e revisar");
     await click("Aprovar e liberar");
     assert.equal(await p.innerText("h1"), "Meta 03");
-    await p.goto(
-      "http://127.0.0.1:8291/docs/#" +
-        "a".repeat(43) +
-        "~" +
-        btoa("test@example.invalid"),
-    );
+    await p.goto("http://127.0.0.1:8291/docs/");
+    const activation =
+      "https://felipemirandaeng94.github.io/plataforma-estudo/#" +
+      "a".repeat(43) +
+      "~" +
+      btoa("test@example.invalid");
+    await p.fill("[name=activation]", "https://example.com/");
+    await click("Continuar");
+    await p.waitForSelector("text=Copie o endereço completo");
+    await p.fill("[name=activation]", activation);
+    await click("Continuar");
+    assert.equal(await p.inputValue("[name=pin]"), "");
     await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
     const user = {
       id: "11111111-1111-1111-1111-111111111111",
@@ -201,6 +207,9 @@ const server = require("node:http")
     await click("Entrar");
     await p.waitForSelector("text=Sincronizado");
     assert.equal(remote.payload.tasks.length, 15);
+    await p.reload();
+    await p.waitForSelector("text=Sincronizado");
+    assert(await p.evaluate(() => !!localStorage.getItem("prumo-device-v4")));
     await p.locator("aside button").filter({ hasText: "Orientador" }).click();
     await click("Abrir para aprovação");
     await click("Aprovar e liberar");

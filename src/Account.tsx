@@ -106,16 +106,34 @@ export function useAccount(
 }
 
 const key = "prumo-device-v4";
-function device() {
-  const token = location.hash.slice(1);
-  if (/^[-_a-zA-Z0-9]{43}~[^~]+$/.test(token)) {
-    localStorage.setItem(key, token);
-    history.replaceState(null, "", location.pathname);
+function parseActivation(value: string) {
+  const raw = value.trim();
+  const token = raw.startsWith(
+    "https://felipemirandaeng94.github.io/plataforma-estudo/",
+  )
+    ? raw.split("#")[1]
+    : raw;
+  if (!token || !/^[-_a-zA-Z0-9]{43}~[a-zA-Z0-9+/]+={0,2}$/.test(token))
+    return null;
+  const [secret, encoded] = token.split("~");
+  try {
+    const email = atob(encoded);
+    return /^[^@\s]+@[^@\s]+$/.test(email) ? { secret, email, token } : null;
+  } catch {
+    return null;
   }
-  return (localStorage.getItem(key) || "").split("~");
+}
+function device() {
+  const incoming = parseActivation(location.hash.slice(1));
+  if (incoming) history.replaceState(null, "", location.pathname);
+  try {
+    return incoming || parseActivation(localStorage.getItem(key) || "");
+  } catch {
+    return incoming;
+  }
 }
 export function Login() {
-  const [[secret, mail]] = useState(device);
+  const [deviceInfo, setDevice] = useState(device);
   const [msg, B] = useState(""),
     [wait, W] = useState(false);
   return (
@@ -142,12 +160,30 @@ export function Login() {
         onSubmit={async (e) => {
           e.preventDefault();
           const pin = String(new FormData(e.currentTarget).get("pin"));
+          if (!deviceInfo) {
+            const activation = parseActivation(
+              String(new FormData(e.currentTarget).get("activation")),
+            );
+            if (!activation) {
+              B(
+                "Copie o endereço completo do arquivo Prumo-ativacao.txt, incluindo a parte depois de #.",
+              );
+              return;
+            }
+            setDevice(activation);
+            B("");
+            return;
+          }
           W(true);
           try {
             const r = await cloud!.auth.signInWithPassword({
-              email: atob(mail),
-              password: secret + pin,
+              email: deviceInfo.email,
+              password: deviceInfo.secret + pin,
             });
+            if (!r.error) {
+              localStorage.setItem(key, deviceInfo.token);
+              return;
+            }
             if (r.error)
               B(
                 r.error.status === 429
@@ -164,9 +200,9 @@ export function Login() {
         <strong style={{ fontSize: 30 }}>
           Prumo<span style={{ color: "#dc7925" }}>.</span>
         </strong>
-        {mail ? (
+        {deviceInfo ? (
           <>
-            <span>{atob(mail)}</span>
+            <span>{deviceInfo.email}</span>
             <label>
               PIN de acesso
               <input
@@ -199,12 +235,56 @@ export function Login() {
             >
               {wait ? "Entrando…" : "Entrar"}
             </button>
+            <button
+              type="button"
+              disabled={wait}
+              style={{ color: "#145b55" }}
+              onClick={() => {
+                setDevice(null);
+                B("");
+              }}
+            >
+              Usar outro link de ativação
+            </button>
           </>
         ) : (
-          <p>
-            Acesso pessoal. Abra o link privado de ativação neste navegador para
-            continuar.
-          </p>
+          <>
+            <h2>Ativar neste aparelho</h2>
+            <p style={{ color: "#43546a", lineHeight: 1.5 }}>
+              Copie o link completo de Prumo-ativacao.txt e cole abaixo. No
+              iPhone, faça isso aqui no app aberto pela Tela de Início.
+            </p>
+            <label>
+              Link de ativação
+              <input
+                style={{
+                  width: "100%",
+                  marginTop: 8,
+                  padding: 14,
+                  background: "#f2f5fa",
+                  color: "#142b41",
+                  fontSize: 16,
+                }}
+                placeholder="Cole o link privado"
+                name="activation"
+                type="password"
+                autoComplete="off"
+                autoCapitalize="none"
+                required
+              />
+            </label>
+            <button
+              className="primary"
+              style={{
+                padding: 14,
+                background: "#145b55",
+                color: "white",
+                borderRadius: 10,
+              }}
+            >
+              Continuar
+            </button>
+          </>
         )}
         {msg && <p role="status">{msg}</p>}
       </form>
