@@ -4,6 +4,9 @@ import Dexie from "dexie";
 import { createClient } from "@supabase/supabase-js";
 declare const LOCAL: boolean, CONFIG: { url?: string; key?: string };
 export type Entry = {
+  corrected?: number;
+  run?: number;
+  day?: string;
   id: string;
   i: number;
   when: string;
@@ -15,6 +18,7 @@ export type Entry = {
   done: boolean;
 };
 export type Review = {
+  finished?: string;
   id: string;
   i: number;
   date: string;
@@ -22,6 +26,7 @@ export type Review = {
   ok: boolean;
 };
 export type State = {
+  rest?: string[];
   draft?: Draft;
   seen?: string[];
   tasks?: import("./model").Activity[];

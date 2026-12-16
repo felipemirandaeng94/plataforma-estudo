@@ -86,6 +86,11 @@ export function valid(x: any) {
   const t = x.tasks || initial;
   return (
     x.version === 2 &&
+    (x.rest === undefined ||
+      (Array.isArray(x.rest) &&
+        x.rest.every(
+          (d: string) => typeof d === "string" && add(d, 0) === d,
+        ))) &&
     Array.isArray(t) &&
     Array.isArray(x.sessions) &&
     Array.isArray(x.reviews) &&
@@ -112,13 +117,21 @@ export function valid(x: any) {
         t[r.i] &&
         typeof r.note === "string" &&
         typeof r.when === "string" &&
+        (r.day === undefined || add(r.day, 0) === r.day) &&
+        [r.corrected ?? 0, r.run ?? 0].every(
+          (n) => Number.isInteger(n) && n >= 0 && n <= r.h,
+        ) &&
         [r.sec, r.h, r.q, r.ex].every((n) => Number.isInteger(n) && n >= 0) &&
         r.h <= r.q &&
         r.ex * 60 <= r.sec,
     ) &&
     x.reviews.every(
       (r: any) =>
-        t[r.i] && typeof r.text === "string" && typeof r.date === "string",
+        t[r.i] &&
+        typeof r.text === "string" &&
+        typeof r.date === "string" &&
+        add(r.date, 0) === r.date &&
+        (!r.finished || add(r.finished, 0) === r.finished),
     ) &&
     (!x.timer ||
       (t[x.timer.i] &&

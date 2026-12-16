@@ -19,3 +19,9 @@ A prévia local em `preview/` usa armazenamento separado e pode incluir materiai
 ## Publicação
 
 O GitHub Pages serve `main/docs`. Inclua a saída de `npm run build` no mesmo commit das alterações. O navegador busca o HTML atualizado ao abrir o site e recorre à cópia local quando estiver offline.
+
+## Conquistas e desempenho
+
+Os cálculos de `src/rewards.ts` usam as sessões e revisões existentes. O portfólio sincroniza também as datas de descanso, o dia local da sessão, as correções e a maior sequência informada. O painel recalcula os indicadores ao excluir dados, sem gravar um saldo independente de XP. As semanas vão de segunda a domingo.
+
+O Score de 28 dias fica em avaliação até haver 30 questões em pelo menos quatro dias de estudo. As regras e limites ficam disponíveis nos painéis Desempenho e Conquistas. As missões são geradas localmente e não criam metas nem sessões. O comando de teste inclui os cenários numéricos de `tests/rewards.cjs`.

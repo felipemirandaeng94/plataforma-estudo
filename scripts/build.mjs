@@ -31,7 +31,7 @@ const font = fs.readFileSync(
 );
 write(
   "index.html",
-  `<!doctype html><html lang="pt-BR"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Prumo • Estudos</title>${local ? "" : '<link rel="manifest" href="./manifest.webmanifest">'}<style>@font-face{font-family:Inter;src:url(data:font/woff2;base64,${font})}${fs.readFileSync("src/style.css")}</style><body><div id="root"></div><script>${js.replace(/<\/script/gi, "<\\/script")}</script></body></html>`,
+  `<!doctype html><html lang="pt-BR"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Prumo • Estudos</title>${local ? "" : '<link rel="manifest" href="./manifest.webmanifest">'}<style>@font-face{font-family:Inter;src:url(data:font/woff2;base64,${font})}${fs.readFileSync("src/style.css")}${fs.readFileSync("src/rewards.css")}</style><body><div id="root"></div><script>${js.replace(/<\/script/gi, "<\\/script")}</script></body></html>`,
 );
 if (!local) {
   write(

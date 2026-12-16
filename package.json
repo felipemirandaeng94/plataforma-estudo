@@ -4,7 +4,7 @@
   "scripts": {
     "build": "tsc && node scripts/build.mjs",
     "preview": "tsc && node scripts/build.mjs local",
-    "test": "node tests/prumo.cjs",
+    "test": "node tests/rewards.cjs && node tests/prumo.cjs",
     "format": "prettier --write src scripts tests"
   },
   "license": "ISC",

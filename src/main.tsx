@@ -1,3 +1,7 @@
+import { useMemo } from "react";
+import { Trophy } from "lucide-react";
+import { rewards, levels, tiers } from "./rewards";
+import { Achievements, Score, Missions, recordNames } from "./Achievements";
 import { Planner } from "./Planner";
 import { Account, useAccount, Login } from "./Account";
 import { Sparkles } from "lucide-react";
@@ -76,6 +80,7 @@ const labels = [
   "Perfil estratégico",
   "Configurações",
   "Orientador",
+  "Conquistas",
 ];
 const icons = [
   LayoutDashboard,
@@ -87,6 +92,7 @@ const icons = [
   Compass,
   Settings,
   Sparkles,
+  Trophy,
 ];
 const colors = ["#839fff", "#bf99ff", "#44d7bd", "#ffad68"];
 const today = () => new Date().toLocaleDateString("sv-SE");
@@ -167,7 +173,39 @@ function App() {
         t.elapsed + (t.start ? Math.floor((now - t.start) / 1000) : 0),
       )
     : 0;
+  useEffect(() => {
+    const id = setInterval(() => N(Date.now()), 60000);
+    return () => clearInterval(id);
+  }, []);
+  const dateKey = today();
+  const g = useMemo(() => rewards(v, dateKey), [v, dateKey]);
   function put(x: State) {
+    if (
+      x.sessions.length > v.sessions.length ||
+      x.reviews.some((r, i) => r.ok && !v.reviews[i]?.ok)
+    ) {
+      const after = rewards(x, dateKey);
+      const won = Object.keys(after.wins).find((k) => !g.wins[k]);
+      const medal = after.badges.find(
+        (b, i) => b.dates.length > g.badges[i].dates.length,
+      );
+      const record = after.records.findIndex(
+        (n, i) => g.records[i] > 0 && n > g.records[i],
+      );
+      const reward =
+        after.level > g.level
+          ? "Novo nível · " + levels[after.level]
+          : medal
+            ? medal.name + " · " + tiers[medal.dates.length - 1]
+            : won
+              ? "Conquista · " + won
+              : record >= 0
+                ? "Recorde · " + recordNames[record]
+                : x.sessions.length > v.sessions.length
+                  ? "Sessão registrada"
+                  : "Revisão concluída";
+      B(reward + (after.xp > g.xp ? " · +" + (after.xp - g.xp) + " XP" : ""));
+    }
     S(x);
     save(x).catch(() => B("Erro ao salvar. Exporte um backup."));
   }
@@ -445,6 +483,13 @@ function App() {
                     q = +d.q,
                     h = +d.h,
                     ex = +d.ex;
+                  if (
+                    +d.corrected > Math.min(h, g.errors[task.s]) ||
+                    +d.run > h
+                  )
+                    return B(
+                      "Confira os erros corrigidos e a sequência de acertos.",
+                    );
                   if (!sec || h > q || ex * 60 > sec || (q && !d.h))
                     return B(
                       "Confira o tempo total, o tempo de exercícios e os acertos.",
@@ -456,6 +501,9 @@ function App() {
                       {
                         id: uid(),
                         i: idx,
+                        day: today(),
+                        corrected: Number(d.corrected) || 0,
+                        run: Number(d.run) || 0,
                         when: new Date().toLocaleString("pt-BR"),
                         sec,
                         q,
@@ -468,7 +516,6 @@ function App() {
                     ],
                   });
                   nav(0, task.week);
-                  B("Sessão registrada.");
                 }}
               >
                 <div className="fields">
@@ -490,6 +537,34 @@ function App() {
                     </label>
                   ))}
                 </div>
+                <details>
+                  <summary>Acertos consecutivos e correções (opcional)</summary>
+                  <div className="fields">
+                    <label>
+                      Maior sequência nesta sessão
+                      <input type="number" name="run" min={0} placeholder="0" />
+                    </label>
+                    <label>
+                      Erros anteriores corrigidos · {g.errors[task.s]}{" "}
+                      disponíveis
+                      <input
+                        type="number"
+                        name="corrected"
+                        min={0}
+                        max={g.errors[task.s]}
+                        placeholder="0"
+                      />
+                    </label>
+                  </div>
+                  <p>
+                    Inclua as correções no total de acertos. Cada erro anterior
+                    corrigido na disciplina vale mais 3 XP.
+                  </p>
+                </details>
+                <small className="xpHint">
+                  10 XP por 30 min · 1 por questão · 1 por acerto
+                  {!last(idx)?.done ? " · 20 ao concluir" : ""}
+                </small>
                 <label>
                   Dificuldade
                   <select name="level">
@@ -536,7 +611,7 @@ function App() {
           </svg>
           Prumo
         </div>
-        {[0, 1, 8, 2, 3, 4, 5, 6, 7].map((i) => {
+        {[0, 1, 8, 2, 3, 4, 9, 5, 6, 7].map((i) => {
           const name = labels[i];
 
           const Icon = icons[i];
@@ -575,6 +650,13 @@ function App() {
           <ChevronRight />
           {task ? "Atividade" : page === 0 && w ? weeks[w].name : labels[page]}
           <div className="grow" />
+          <button
+            className="xpNav"
+            aria-label="Ver nível e experiência"
+            onClick={() => nav(9)}
+          >
+            Nív. {g.level + 1} · {g.xp} XP · {g.streak}d
+          </button>
           {t && (
             <button onClick={() => open(t.i)}>
               <Timer />
@@ -753,8 +835,19 @@ function App() {
                   </form>
                 </section>
               )}
+              {page === 9 && (
+                <Achievements g={g} v={v} now={dateKey} put={put} />
+              )}
               {page === 0 && (
                 <>
+                  <button className="xpHint" onClick={() => nav(9)}>
+                    <Trophy /> {levels[g.level]} · {g.xp} XP ·{" "}
+                    {g.goals[w]?.date
+                      ? "Meta concluída · +" +
+                        (g.goals[w]?.timely ? 150 : 100) +
+                        " XP"
+                      : "100 XP ao concluir a meta · +50 no prazo"}
+                  </button>
                   {(v.draft || account.received.length > 0) && (
                     <header className="notice">
                       <Sparkles />
@@ -1021,6 +1114,7 @@ function App() {
                   </div>
                 </>
               )}
+              {page === 8 && <Missions g={g} />}
               {page === 8 && (
                 <Planner
                   v={v}
@@ -1177,7 +1271,13 @@ function App() {
                             put({
                               ...v,
                               reviews: v.reviews.map((x) =>
-                                x === r ? { ...r, ok: !r.ok } : x,
+                                x === r
+                                  ? {
+                                      ...r,
+                                      ok: !r.ok,
+                                      finished: r.ok ? undefined : today(),
+                                    }
+                                  : x,
                               ),
                             })
                           }
@@ -1190,6 +1290,7 @@ function App() {
               )}
               {page === 4 && (
                 <>
+                  <Score g={g} />
                   <div className="cards">
                     {[
                       ["Progresso", a.progress],
