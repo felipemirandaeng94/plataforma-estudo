@@ -891,3 +891,38 @@ aside button {
     grid-template-columns: 1fr;
   }
 }
+.materials {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 14px 0 20px;
+}
+.materialLink,
+.catalogLink {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  text-align: left;
+  color: var(--accent);
+}
+.materialLink {
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  background: var(--soft);
+  padding: 11px 15px;
+  border-radius: 10px;
+}
+a.materialLink {
+  background: color-mix(in srgb, var(--lime) 10%, var(--panel));
+}
+.catalogLink {
+  border-bottom: 1px solid var(--line);
+}
+.materialLink:hover,
+.catalogLink:hover {
+  text-decoration: underline;
+}

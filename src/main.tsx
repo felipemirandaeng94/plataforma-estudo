@@ -1,3 +1,4 @@
+import { useMaterials, GoalPDF, Sources, lessonLinks } from "./Materials";
 import { useMemo } from "react";
 import { Trophy } from "lucide-react";
 import { rewards, levels, tiers } from "./rewards";
@@ -26,7 +27,6 @@ import {
   Landmark,
   Languages,
   Route,
-  ArrowUpRight,
   Menu,
   Check,
   Timer,
@@ -68,8 +68,7 @@ import {
   valid,
 } from "./model";
 import { read, save, State, empty, cloud } from "./store";
-declare const LOCAL: boolean,
-  RESOURCES: { links: string[]; catalog: string[][] };
+declare const LOCAL: boolean;
 const labels = [
   "Meta atual",
   "Todas as metas",
@@ -295,6 +294,18 @@ function App() {
     el.click();
     setTimeout(() => URL.revokeObjectURL(el.href), 5000);
   }
+  const materials = useMaterials(account.user);
+  const data = materials.data;
+  const pdfButton = (i: number) =>
+    materials.error ? (
+      <button className="link" onClick={materials.retry}>
+        Recarregar materiais
+      </button>
+    ) : cloud && !data.pdf ? (
+      <small>Carregando materiais…</small>
+    ) : (
+      <GoalPDF i={i} tasks={tasks} date={dates[i]} data={data} notify={B} />
+    );
   if (!ready) return <p>{msg || "Abrindo o Prumo…"}</p>;
   if (cloud && !account.user) return <Login />;
   const visible = all.filter(
@@ -351,34 +362,26 @@ function App() {
             {task.min} minutos previstos
           </small>
           <hr />
+          <div className="materials">
+            <Sources task={task} data={data} />
+            {pdfButton(task.week)}
+          </div>
           <h2>Roteiro da atividade</h2>
           {task.guide.split("\n").map((g, j) => (
             <p className="guide" key={j}>
-              {g}
+              {/^Aula \d/i.test(g) && lessonLinks(task, data).length === 1 ? (
+                <a
+                  href={lessonLinks(task, data)[0][0]}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {g} ↗
+                </a>
+              ) : (
+                g
+              )}
             </p>
           ))}
-          {task.links.map(
-            (l) =>
-              RESOURCES.links[l] && (
-                <a
-                  key={l}
-                  href={RESOURCES.links[l]}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {
-                    [
-                      "Engenharia · Aula 43",
-                      "Direito · Aula 00",
-                      "Making a decision",
-                      "Arriving late to class",
-                      "Curso na Hotmart",
-                    ][l]
-                  }{" "}
-                  <ArrowUpRight />
-                </a>
-              ),
-          )}
           {last(idx) && (
             <>
               <hr />
@@ -857,6 +860,7 @@ function App() {
                       </button>
                     </header>
                   )}
+                  <div className="materials">{pdfButton(w)}</div>
                   <section className="hero">
                     <svg
                       className="terrain"
@@ -1160,12 +1164,18 @@ function App() {
                       {x.date} · {time(x.planned)} previstos · {x.done.length}/
                       {ids(i).length} atividades · {x.progress}
                     </p>
+                    <div className="materials">{pdfButton(i)}</div>
                     <progress value={parseInt(x.progress) || 0} max={100} />
                   </section>
                 ))}
               {page === 2 && (
                 <section>
                   <h2>Conteúdo por disciplina</h2>
+                  {materials.error && (
+                    <button className="link" onClick={materials.retry}>
+                      Recarregar materiais
+                    </button>
+                  )}
                   <input
                     placeholder="Pesquisar assunto ou aula"
                     value={query}
@@ -1187,12 +1197,19 @@ function App() {
                             </button>
                           ),
                       )}
-                      {RESOURCES.catalog.map(
+                      {i >= 2 && (
+                        <Sources
+                          task={tasks.filter((p) => p.s === i && !p.extra)}
+                          data={data}
+                        />
+                      )}
+                      {data.catalog.map(
                         ([title, url], j) =>
                           i === +(j >= 83) &&
                           title.toLowerCase().includes(query.toLowerCase()) && (
                             <a
                               key={j}
+                              className="catalogLink"
                               href={url}
                               target="_blank"
                               rel="noreferrer"

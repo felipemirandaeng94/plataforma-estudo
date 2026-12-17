@@ -172,6 +172,17 @@ const server = require("node:http")
           token_type: "bearer",
         };
       if (url.includes("/user")) json = user;
+      if (url.includes("prumo_materials"))
+        json = {
+          body: {
+            links: ["https://example.org/43"],
+            catalog: Array.from({ length: 101 }, (_, i) => [
+              "Aula " + i,
+              "https://example.org/" + i,
+            ]),
+            pdf: Buffer.from("%PDF-1.4\n%%EOF").toString("base64"),
+          },
+        };
       if (url.includes("study_portfolio")) {
         if (req.method() === "GET") json = remote ? [remote] : [];
         else {
@@ -207,6 +218,22 @@ const server = require("node:http")
     await click("Entrar");
     await p.waitForSelector("text=Sincronizado");
     assert.equal(remote.payload.tasks.length, 15);
+    await p.locator("button.row").first().click();
+    assert.equal(
+      await p.locator(".materialLink[href]").first().getAttribute("href"),
+      "https://example.org/43",
+    );
+    await click("Conteúdo");
+    assert.equal(await p.locator(".catalogLink").count(), 101);
+    await click("Todas as metas");
+    const pdfDownload = p.waitForEvent("download");
+    await click("Baixar PDF da Meta 01");
+    const file = await pdfDownload;
+    assert.equal(file.suggestedFilename(), "Meta_01.pdf");
+    assert.equal(
+      require("fs").readFileSync(await file.path(), "utf8"),
+      "%PDF-1.4\n%%EOF",
+    );
     await p.reload();
     await p.waitForSelector("text=Sincronizado");
     assert(await p.evaluate(() => !!localStorage.getItem("prumo-device-v4")));
@@ -216,6 +243,18 @@ const server = require("node:http")
     assert.equal(await p.innerText("h1"), "Meta 02");
     await p.waitForTimeout(2200);
     assert.equal(remote.payload.dates.length, 2);
+    await click("Todas as metas");
+    const generated = p.waitForEvent("download");
+    await click("Baixar PDF da Meta 02");
+    const result = await generated;
+    assert.equal(result.suggestedFilename(), "Meta_02.pdf");
+    assert.equal(
+      require("fs")
+        .readFileSync(await result.path())
+        .subarray(0, 5)
+        .toString(),
+      "%PDF-",
+    );
     await p.context().setOffline(true);
     await p.reload();
     await p.waitForSelector(".row");
