@@ -1,6 +1,7 @@
 # Prumo
 
 Aplicação pessoal de planejamento de estudos com armazenamento local, sincronização pelo Supabase e publicação pelo GitHub Pages.
+https://felipemirandaeng94.github.io/plataforma-estudo/
 
 ## Estrutura
 
