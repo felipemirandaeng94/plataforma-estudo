@@ -46,6 +46,8 @@ const names = [
   "Making a decision",
   "Arriving late to class",
   "Engenheiro do Asfalto · Hotmart",
+  "The first English class · A1",
+  "Meeting other students · A1",
 ];
 export function lessonLinks(p: Activity, data: Materials) {
   const urls = new Map<string, string>();
