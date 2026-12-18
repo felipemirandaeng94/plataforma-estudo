@@ -120,7 +120,8 @@ function App() {
     [now, N] = use(Date.now()),
     [msg, B] = use(""),
     [query, Q] = use(""),
-    [create, C] = use("");
+    [create, C] = use(""),
+    [supplement, setSupplement] = use(-1);
   const account = useAccount(
     real,
     (x) => {
@@ -129,6 +130,7 @@ function App() {
         W(0);
         I(-1);
         C("");
+        setSupplement(-1);
       }
     },
     ready,
@@ -235,6 +237,7 @@ function App() {
     P(p);
     W(week);
     I(-1);
+    setSupplement(-1);
     M(false);
     T(0);
     K("");
@@ -245,6 +248,7 @@ function App() {
   }
   function open(i: number) {
     I(i);
+    setSupplement(-1);
     M(false);
     window.scrollTo(0, 0);
   }
@@ -343,7 +347,10 @@ function App() {
       </button>
     </div>
   );
-  const entry = task && (
+  const completed = !!last(idx)?.done;
+  const recordingSupplement = completed && (supplement === idx || t?.i === idx);
+  const activityTotals = task ? stats(v, [idx]) : null;
+  const entry = task && activityTotals && (
     <>
       <button className="back" onClick={() => nav(0, task.week)}>
         <ArrowLeft />
@@ -360,6 +367,7 @@ function App() {
           <small>
             <Clock3 />
             {task.min} minutos previstos
+            {completed && <span className="ok">· Concluída</span>}
           </small>
           <hr />
           <div className="materials">
@@ -382,7 +390,7 @@ function App() {
               )}
             </p>
           ))}
-          {last(idx) && (
+          {last(idx) && (!completed || recordingSupplement) && (
             <>
               <hr />
               <h2>Última sessão</h2>
@@ -433,7 +441,55 @@ function App() {
           }
         </section>
         <section>
-          {t && t.i !== idx ? (
+          {completed && !recordingSupplement ? (
+            <div className="completedActivity">
+              <h2 className="ok">
+                <Check />
+                Atividade concluída
+              </h2>
+              <p>
+                Seu estudo já está registrado. Você não precisa repetir esta
+                atividade.
+              </p>
+              <div className="completionMetrics">
+                <div>
+                  <small>Tempo registrado</small>
+                  <strong>{clock(activityTotals.sec)}</strong>
+                </div>
+                <div>
+                  <small>Sessões realizadas</small>
+                  <strong>{activityTotals.rows.length}</strong>
+                </div>
+                <div>
+                  <small>Questões acertadas</small>
+                  <strong>
+                    {activityTotals.q
+                      ? activityTotals.h + "/" + activityTotals.q
+                      : "—"}
+                  </strong>
+                </div>
+                <div>
+                  <small>Aproveitamento</small>
+                  <strong>{activityTotals.score}</strong>
+                </div>
+              </div>
+              <hr />
+              <h2>Última sessão</h2>
+              <p>
+                {last(idx)?.when}
+                {last(idx)?.note ? " · " + last(idx)?.note : ""}
+              </p>
+              <button
+                className="outline wide"
+                onClick={() => (t ? open(t.i) : setSupplement(idx))}
+              >
+                {t ? "Retomar sessão aberta" : "Registrar estudo complementar"}
+              </button>
+              <small className="completionNote">
+                Opcional. O registro mantém a atividade concluída.
+              </small>
+            </div>
+          ) : t && t.i !== idx ? (
             <button className="primary" onClick={() => open(t.i)}>
               Retomar sessão aberta
             </button>
@@ -441,8 +497,11 @@ function App() {
             <>
               <h2>
                 <Timer />
-                Sessão de estudo
+                {completed ? "Estudo complementar" : "Sessão de estudo"}
               </h2>
+              {completed && (
+                <p className="ok">A atividade permanece concluída.</p>
+              )}
               <div className="counter">{clock(elapsed)}</div>
               <div className="flex">
                 <button
@@ -513,7 +572,7 @@ function App() {
                         h,
                         ex,
                         note: [d.level, d.note].filter(Boolean).join(" · "),
-                        done: !!d.done,
+                        done: completed || !!d.done,
                       },
                       ...v.sessions,
                     ],
@@ -581,18 +640,25 @@ function App() {
                   placeholder="Ponto de parada, dúvidas e observações"
                   name="note"
                 />
-                <label className="flex">
-                  <input
-                    type="checkbox"
-                    name="done"
-                    defaultChecked={!!last(idx)?.done}
-                  />
-                  Concluir atividade
-                </label>
+                {!completed && (
+                  <label className="flex">
+                    <input type="checkbox" name="done" />
+                    Concluir atividade
+                  </label>
+                )}
                 <button className="primary wide">
                   <Check />
-                  Salvar sessão
+                  {completed ? "Salvar estudo complementar" : "Salvar sessão"}
                 </button>
+                {completed && !t && (
+                  <button
+                    type="button"
+                    className="outline wide"
+                    onClick={() => setSupplement(-1)}
+                  >
+                    Cancelar
+                  </button>
+                )}
               </form>
             </>
           )}

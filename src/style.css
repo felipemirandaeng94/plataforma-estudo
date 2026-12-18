@@ -504,6 +504,29 @@ p {
 .study h1 {
   margin: 24px 0 12px;
 }
+.completionMetrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 20px;
+}
+.completionMetrics > div {
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px;
+  min-width: 0;
+}
+.completionMetrics strong {
+  display: block;
+  font-size: 23px;
+  font-variant-numeric: tabular-nums;
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+.completionNote {
+  margin-top: 10px;
+}
 .guide {
   border-left: 2px solid var(--lime);
   padding: 7px 16px;
